@@ -365,7 +365,8 @@ it('verifies quack protocol', function () {
     $server->unprepared("CALL quack_serve('quack:127.0.0.1:9494', token='secret', disable_ssl=true)");
 
     $client = new DuckDBConnection(static fn() => new PDO('duckdb::memory:', null, null, [
-        PDO::DUCKDB_ATTR_INIT_COMMAND => "ATTACH 'quack:127.0.0.1:9494' AS remote (TOKEN 'secret'); USE remote;",
+        PDO::ATTR_EMULATE_PREPARES => true,
+        PDO::DUCKDB_ATTR_INIT_COMMAND => "ATTACH 'quack:127.0.0.1:9494' AS remote (TOKEN 'secret'); CONNECT remote;",
     ]));
     $client->unprepared('CREATE TABLE IF NOT EXISTS table1 (v VARCHAR, v2 VARCHAR)');
     $client->unprepared("INSERT INTO table1 VALUES ('foo', 'bar')");
