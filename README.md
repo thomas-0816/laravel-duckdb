@@ -874,7 +874,8 @@ For the client(s), use DUCKDB_ATTR_INIT_COMMAND in `config/database.php` to open
         'driver' => 'duckdb',
         'database' => ':memory:',
         'options' => [
-            PDO::DUCKDB_ATTR_INIT_COMMAND => "ATTACH 'quack:127.0.0.1:9494' AS remote (TOKEN 'secret'); USE remote;",
+            PDO::ATTR_EMULATE_PREPARES => true, # quack does not support native prepares
+            PDO::DUCKDB_ATTR_INIT_COMMAND => "ATTACH 'quack:127.0.0.1:9494' AS remote (TOKEN 'secret'); CONNECT remote;",
         ]
 ```
 
@@ -882,7 +883,7 @@ For the client(s), use DUCKDB_ATTR_INIT_COMMAND in `config/database.php` to open
 use Illuminate\Support\Facades\DB;
 
 // open quack connection on demand
-// DB::connection('duckdb')->unprepared("ATTACH 'quack:127.0.0.1:9494' AS remote (TOKEN 'secret'); USE remote;");
+// DB::connection('duckdb')->unprepared("ATTACH 'quack:127.0.0.1:9494' AS remote (TOKEN 'secret'); CONNECT remote;");
 DB::connection('duckdb')->unprepared('CREATE TABLE IF NOT EXISTS table1 (v VARCHAR, v2 VARCHAR)');
 DB::connection('duckdb')->unprepared("INSERT INTO table1 VALUES ('foo', 'bar')");
 
