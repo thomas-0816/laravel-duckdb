@@ -93,7 +93,7 @@ On demand connection without `config/database.php`:
 
 ```php
 $connection = (new ConnectionFactory(app()))
-    ->make(['driver' => 'duckdb', 'database' => ':memory:', 'duckdb');
+    ->make(['driver' => 'duckdb', 'database' => ':memory:'], 'duckdb');
 ```
 
 ## Schema Builder
