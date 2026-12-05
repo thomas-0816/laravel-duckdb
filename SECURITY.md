@@ -2,7 +2,7 @@
 
 Security issues are handled like any other issue:
 All opened issues are checked, verified, and fixed if necessary.\
-Security issues in this repository cover the code of Laravel Eloquent driver for DuckDB, not the code of DuckDB itself.\
+Security issues in this repository cover the code of Laravel Eloquent driver for DuckDB, not the code of DuckDB itself.
 For security issues regarding DuckDB extensions, please refer to the security policy of the corresponding extension.
 This is a private project, so there is no bug bounty program.
 
