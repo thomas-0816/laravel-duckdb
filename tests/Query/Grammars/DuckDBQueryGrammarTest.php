@@ -239,6 +239,14 @@ it('supportsSavepoints returns false', function () {
     expect($grammar->supportsSavepoints())->toBeFalse();
 });
 
+it('supportsInsertReturning and supportsUpdateReturning return true', function () {
+    $connection = new DuckDBConnection(static fn() => new PDO('duckdb::memory:conn1'));
+    $grammar = $connection->getQueryGrammar();
+
+    expect($grammar->supportsInsertReturning())->toBeTrue();
+    expect($grammar->supportsUpdateReturning())->toBeTrue();
+});
+
 it('savepoint and rollback work in real queries', function () {
     $connection = new DuckDBConnection(static fn() => new PDO('duckdb::memory:conn1'));
     $connection->getPdo()->exec('CREATE TABLE sp_t (id INTEGER, val TEXT)');

@@ -245,6 +245,63 @@ it('compileInsertGetId works in real query', function () {
     expect($connection->table('cig_t')->where('id', 1)->value('name'))->toBe('alice');
 });
 
+it('insertReturning returns inserted rows and generated values', function () {
+    $connection = new DuckDBConnection(static fn() => new PDO('duckdb::memory:conn1'));
+    $connection->getPdo()->exec('CREATE TABLE cir_t (id INTEGER, name TEXT, status TEXT DEFAULT \'active\')');
+
+    $results = $connection->table('cir_t')->insertReturning(
+        [['id' => 1, 'name' => 'alice'], ['id' => 2, 'name' => 'bob']],
+        ['id', 'name', 'status']
+    );
+
+    expect($results)->toHaveCount(2);
+    expect($results[0]->id)->toBe(1);
+    expect($results[0]->name)->toBe('alice');
+    expect($results[0]->status)->toBe('active');
+    expect($results[1]->id)->toBe(2);
+    expect($results[1]->name)->toBe('bob');
+    expect($connection->table('cir_t')->count())->toBe(2);
+});
+
+it('updateReturning returns updated rows', function () {
+    $connection = new DuckDBConnection(static fn() => new PDO('duckdb::memory:conn1'));
+    $connection->getPdo()->exec('CREATE TABLE cur_t (id INTEGER, name TEXT, status TEXT)');
+    $connection->table('cur_t')->insert([
+        ['id' => 1, 'name' => 'alice', 'status' => 'new'],
+        ['id' => 2, 'name' => 'bob', 'status' => 'new'],
+    ]);
+
+    $results = $connection->table('cur_t')
+        ->where('id', 1)
+        ->updateReturning(['status' => 'updated'], ['id', 'name', 'status']);
+
+    expect($results)->toHaveCount(1);
+    expect($results[0]->id)->toBe(1);
+    expect($results[0]->name)->toBe('alice');
+    expect($results[0]->status)->toBe('updated');
+    expect($connection->table('cur_t')->where('id', 1)->value('status'))->toBe('updated');
+    expect($connection->table('cur_t')->where('id', 2)->value('status'))->toBe('new');
+});
+
+it('updateReturning works with joins and limit', function () {
+    $connection = new DuckDBConnection(static fn() => new PDO('duckdb::memory:conn1'));
+    $connection->getPdo()->exec('CREATE TABLE cur_j1 (id INTEGER, val TEXT)');
+    $connection->getPdo()->exec('CREATE TABLE cur_j2 (id INTEGER, val TEXT)');
+    $connection->table('cur_j1')->insert([['id' => 1, 'val' => 'a'], ['id' => 2, 'val' => 'b']]);
+    $connection->table('cur_j2')->insert([['id' => 1, 'val' => 'x'], ['id' => 2, 'val' => 'y']]);
+
+    $results = $connection->table('cur_j1')
+        ->join('cur_j2', 'cur_j1.id', '=', 'cur_j2.id')
+        ->limit(1)
+        ->updateReturning(['cur_j1.val' => 'z'], ['cur_j1.id', 'cur_j1.val']);
+
+    expect($results)->toHaveCount(1);
+    expect($results[0]->id)->toBe(1);
+    expect($results[0]->val)->toBe('z');
+    expect($connection->table('cur_j1')->where('id', 1)->value('val'))->toBe('z');
+    expect($connection->table('cur_j1')->where('id', 2)->value('val'))->toBe('b');
+});
+
 it('compileInsertUsing works in real query', function () {
     $connection = new DuckDBConnection(static fn() => new PDO('duckdb::memory:conn1'));
     $connection->getPdo()->exec('CREATE TABLE ciu_src (id INTEGER, name TEXT)');
