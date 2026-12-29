@@ -125,13 +125,13 @@ class DuckDBQueryGrammar extends Grammar
     }
 
     /** {@inheritdoc} */
-    public function compileInsertReturning(Builder $query, array $values, array $returning)
+    public function compileInsertReturning(Builder $query, array $values, array $returning): string
     {
         return $this->compileInsert($query, $values) . ' returning ' . $this->columnize($returning);
     }
 
     /** {@inheritdoc} */
-    public function supportsInsertReturning()
+    public function supportsInsertReturning(): bool
     {
         return true;
     }
@@ -147,13 +147,13 @@ class DuckDBQueryGrammar extends Grammar
     }
 
     /** {@inheritdoc} */
-    public function compileUpdateReturning(Builder $query, array $values, array $returning)
+    public function compileUpdateReturning(Builder $query, array $values, array $returning): string
     {
         return $this->compileUpdate($query, $values) . ' returning ' . $this->columnize($returning);
     }
 
     /** {@inheritdoc} */
-    public function supportsUpdateReturning()
+    public function supportsUpdateReturning(): bool
     {
         return true;
     }
