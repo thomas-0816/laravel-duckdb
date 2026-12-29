@@ -261,7 +261,7 @@ it('insertReturning returns inserted rows and generated values', function () {
     expect($results[1]->id)->toBe(2);
     expect($results[1]->name)->toBe('bob');
     expect($connection->table('cir_t')->count())->toBe(2);
-});
+})->skip(! method_exists(Builder::class, 'insertReturning'));
 
 it('updateReturning returns updated rows', function () {
     $connection = new DuckDBConnection(static fn() => new PDO('duckdb::memory:conn1'));
@@ -281,7 +281,7 @@ it('updateReturning returns updated rows', function () {
     expect($results[0]->status)->toBe('updated');
     expect($connection->table('cur_t')->where('id', 1)->value('status'))->toBe('updated');
     expect($connection->table('cur_t')->where('id', 2)->value('status'))->toBe('new');
-});
+})->skip(! method_exists(Builder::class, 'updateReturning'));
 
 it('updateReturning works with joins and limit', function () {
     $connection = new DuckDBConnection(static fn() => new PDO('duckdb::memory:conn1'));
@@ -300,7 +300,7 @@ it('updateReturning works with joins and limit', function () {
     expect($results[0]->val)->toBe('z');
     expect($connection->table('cur_j1')->where('id', 1)->value('val'))->toBe('z');
     expect($connection->table('cur_j1')->where('id', 2)->value('val'))->toBe('b');
-});
+})->skip(! method_exists(Builder::class, 'updateReturning'));
 
 it('compileInsertUsing works in real query', function () {
     $connection = new DuckDBConnection(static fn() => new PDO('duckdb::memory:conn1'));
