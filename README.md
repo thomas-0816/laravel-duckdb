@@ -112,6 +112,8 @@ use Illuminate\Database\Connectors\ConnectionFactory;
 
 $connection = (new ConnectionFactory(app()))
     ->make(['driver' => 'duckdb', 'database' => ':memory:'], 'duckdb');
+...
+$connection->disconnect();
 ```
 
 ## Schema Builder
@@ -1005,8 +1007,7 @@ Backup as .duckdb file:
 ```php
 use Illuminate\Database\Connectors\ConnectionFactory;
 
-$db = (new ConnectionFactory(app()))
-    ->make(['driver' => 'duckdb', 'database' => '/tmp/db.duckdb'], 'duckdb');
+$db = DB::connection('duckdb');
 $db->unprepared("ATTACH '/tmp/backup.duckdb' AS backup");
 $db->unprepared('COPY FROM DATABASE my_database TO backup');
 $db->unprepared('DETACH backup');
@@ -1017,8 +1018,7 @@ Backup and restore as SQL + Parquet:
 ```php
 use Illuminate\Database\Connectors\ConnectionFactory;
 
-$db = (new ConnectionFactory(app()))
-    ->make(['driver' => 'duckdb', 'database' => '/tmp/db.duckdb'], 'duckdb');
+$db = DB::connection('duckdb');
 $db->unprepared('CREATE TABLE t1 AS FROM generate_series(1000)');
 $db->unprepared("EXPORT DATABASE '/tmp/backup/' (FORMAT parquet, COMPRESSION zstd)");
 
@@ -1026,6 +1026,7 @@ $restore = (new ConnectionFactory(app()))
     ->make(['driver' => 'duckdb', 'database' => '/tmp/restore.duckdb'], 'duckdb');
 $restore->unprepared("IMPORT DATABASE '/tmp/backup/'");
 var_dump($restore->scalar('SELECT count(*) from t1')); # int(1001)
+$restore->disconnect();
 ```
 
 Learn more about [export and import statements](https://duckdb.org/docs/current/sql/statements/export).
