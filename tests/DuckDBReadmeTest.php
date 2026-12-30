@@ -1,6 +1,9 @@
 <?php
 
 use DuckDb\DuckDBConnection;
+use DuckDb\DuckDBServiceProvider;
+use Illuminate\Container\Container;
+use Illuminate\Database\Connectors\ConnectionFactory;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
@@ -416,3 +419,33 @@ it('verifies bulk data insertion', function () {
         ->first();
     expect($result->count)->toBe(100);
 })->skip(! method_exists(Builder::class, 'selectExpression'));
+
+it('verifies concurrent queries with fibers from readme', function () {
+    $start = microtime(true);
+    $fibers = [];
+    for ($i = 0; $i < 8; $i++) {
+        $fiber = new Fiber(function () use ($i): int {
+            $connection = new DuckDBConnection(static fn() => new PDO('duckdb::memory:conn1'));
+            $connection->select('select sleep_ms(600)');
+            return $i;
+        });
+        $fiber->start();
+        $fibers[] = $fiber;
+    }
+    do {
+        $pending = false;
+        foreach ($fibers as $fiber) {
+            if ($fiber->isSuspended()) {
+                $fiber->resume();
+                $pending = true;
+            }
+        }
+    } while ($pending);
+    $results = [];
+    foreach ($fibers as $fiber) {
+        $results[] = $fiber->getReturn();
+    }
+    $elapsed = microtime(true) - $start;
+    expect($results)->toBe(range(0, 7));
+    expect($elapsed)->toBeLessThan(1.0);
+});

@@ -8,7 +8,7 @@ Integrates DuckDB's analytical database engine into Laravel's Eloquent ORM and S
 
 ## Requirements
 
-- PHP 8.2+ (NTS & ZTS)
+- PHP 8.2+ (nts & zts)
 - Laravel 12+
 - pdo_duckdb PHP extension
 
@@ -93,6 +93,8 @@ php -d extension=pdo_duckdb artisan some_command
 On demand connection without `config/database.php`:
 
 ```php
+use Illuminate\Database\Connectors\ConnectionFactory;
+
 $connection = (new ConnectionFactory(app()))
     ->make(['driver' => 'duckdb', 'database' => ':memory:'], 'duckdb');
 ```
@@ -1007,6 +1009,37 @@ SET fsync_mode = 'none';
 ```
 
 A complete list is available in the DuckDB documentation: [Securing DuckDB](https://duckdb.org/docs/lts/operations_manual/securing_duckdb/overview).
+
+## Concurrent/Parallel Queries with Fibers (nts & zts)
+
+```php
+use Illuminate\Database\Connectors\ConnectionFactory;
+
+$fibers = [];
+for ($i = 0; $i < 8; $i++) {
+    $fiber = new Fiber(function () use ($i): int {
+        $db = (new ConnectionFactory(app()))->make( // DuckDB: 1 connection per query
+            ['driver' => 'duckdb', 'database' => ':memory:'], 'duckdb');
+        $db->select('select sleep_ms(1000)'); // executed in worker thread
+        return $i;
+    });
+    $fiber->start();
+    $fibers[] = $fiber;
+}
+do {
+    $pending = false;
+    foreach ($fibers as $fiber) {
+        if ($fiber->isSuspended()) {
+            $fiber->resume();
+            $pending = true;
+        }
+    }
+} while ($pending);
+foreach ($fibers as $fiber) {
+    var_dump($fiber->getReturn());
+}
+# total runtime 1s
+```
 
 ## Laravel Octane and Swoole
 
