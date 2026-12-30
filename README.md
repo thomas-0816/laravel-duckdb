@@ -1179,6 +1179,21 @@ composer test_fix
 composer pest
 ```
 
+## DuckDB Resources
+
+- [Ducks in a Column (Advanced DuckDB SQL)](https://duckdb.org/2026/11/10/ducks-in-a-column)
+- [DuckDB Friendly SQL](https://duckdb.org/docs/current/sql/dialect/friendly_sql)
+- [DuckDB documentation](https://duckdb.org/docs/current/)
+- [DuckDB engineering blog](https://duckdb.org/news/)
+- [Awesome DuckDB](https://github.com/davidgasquez/awesome-duckdb)
+- [DuckDB books](https://duckdb.org/library/?type=book)
+- [DuckDB talks](https://duckdb.org/library/?type=talk)
+
+## Useful articles
+
+- Free Disk Space Reclaiming: <https://duckdblab.org/en/post/duckdb-vacuum-reclaim-space/>
+- Materialized Views Reimagined: <https://duckdblab.org/en/post/duckdb-ctas-parquet-data-product-backend/>
+
 ## AI Disclosure
 
 The code is written by AI, reviewed and tested without AI.
