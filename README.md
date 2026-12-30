@@ -12,6 +12,21 @@ Integrates DuckDB's analytical database engine into Laravel's Eloquent ORM and S
 - Laravel 12+
 - pdo_duckdb PHP extension
 
+## DuckDB 2.0
+
+DuckDB 2.0 brings many new features:
+
+JSON mutation functions, variant functions, nearest joins, group by UNNEST, triggers, $variable shorthand, async IO,
+explain (sql), connect/disconnect, deferred constraints and many more
+
+For a complete list, see [What's New in the Docs for 2.0](https://duckdb.org/docs/2.0/whats_new_in_the_docs).
+
+More information about [migrating to DuckDB 2.0](https://duckdb.org/docs/2.0/operations_manual/migration).
+
+__Do I need to update to DuckDB 2.0 immediately?__
+
+DuckDB 1.5.x will be supported until 2027-03-01. More about the [release calendar](https://duckdb.org/release_calendar).
+
 ## Install and setup
 
 Install and setup [pdo_duckdb](https://github.com/thomas-0816/pdo-duckdb-php) database driver with [PIE](https://github.com/php/pie):
@@ -518,7 +533,7 @@ var_dump($result[0]);
 #         [authorization] => Bearer some secret
 ```
 
-See the documentation for [managing secrets](https://duckdb.org/docs/current/configuration/secrets_manager) and [read_json()](https://duckdb.org/docs/lts/data/json/loading_json).
+See the documentation for [managing secrets](https://duckdb.org/docs/current/configuration/secrets_manager) and [read_json()](https://duckdb.org/docs/current/data/json/loading_json).
 
 ## Read data from S3, write data to S3
 
@@ -567,7 +582,7 @@ mysql -h 127.0.0.1 -u root -psecret testdb -e "
 "
 ```
 
-Use DuckDB [MySQL extension](https://duckdb.org/docs/lts/core_extensions/mysql) to copy "orders" table from MariaDB to a Parquet file:
+Use DuckDB [MySQL extension](https://duckdb.org/docs/current/core_extensions/mysql) to copy "orders" table from MariaDB to a Parquet file:
 
 ```php
 use Illuminate\Support\Facades\DB;
@@ -608,7 +623,7 @@ PGPASSWORD=secret psql -h 127.0.0.1 -U postgres -c "
 "
 ```
 
-Use DuckDB [PostgreSQL extension](https://duckdb.org/docs/lts/core_extensions/postgres) to copy "orders" table from PostgreSQL to a Parquet file:
+Use DuckDB [PostgreSQL extension](https://duckdb.org/docs/current/core_extensions/postgres) to copy "orders" table from PostgreSQL to a Parquet file:
 
 ```php
 use Illuminate\Support\Facades\DB;
@@ -933,7 +948,7 @@ $result = DB::connection('duckdb')->query()
 # SELECT * FROM customers WHERE birth_date < now() - INTERVAL '30 years';
 ```
 
-More extensions: [List of Core Extensions](https://duckdb.org/docs/lts/core_extensions/overview), [List of Community Extensions](https://duckdb.org/community_extensions/list_of_extensions)
+More extensions: [List of Core Extensions](https://duckdb.org/docs/current/core_extensions/overview), [List of Community Extensions](https://duckdb.org/community_extensions/list_of_extensions)
 
 __Note__: Community extensions are third party projects, NOT maintained or reviewed by the DuckDB team.
 
@@ -1042,7 +1057,7 @@ SET force_compression='uncompressed';
 SET fsync_mode = 'none';
 ```
 
-A complete list is available in the DuckDB documentation: [Securing DuckDB](https://duckdb.org/docs/lts/operations_manual/securing_duckdb/overview).
+A complete list is available in the DuckDB documentation: [Securing DuckDB](https://duckdb.org/docs/current/operations_manual/securing_duckdb/overview).
 
 ## Concurrent/Parallel Queries with Fibers (nts & zts)
 
