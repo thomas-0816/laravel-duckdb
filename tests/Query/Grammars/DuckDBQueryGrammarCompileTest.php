@@ -2,6 +2,7 @@
 
 use DuckDb\DuckDBConnection;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Database\Query\Expression;
 
 it('update with join compiles to UPDATE...FROM syntax', function () {
     $connection = new DuckDBConnection(static fn() => new PDO('duckdb::memory:conn1'));
@@ -260,6 +261,7 @@ it('insertReturning returns inserted rows and generated values', function () {
     expect($results[0]->status)->toBe('active');
     expect($results[1]->id)->toBe(2);
     expect($results[1]->name)->toBe('bob');
+    expect($results[1]->status)->toBe('active');
     expect($connection->table('cir_t')->count())->toBe(2);
 })->skip(! method_exists(Builder::class, 'insertReturning'));
 
