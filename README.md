@@ -519,6 +519,8 @@ use Illuminate\Support\Facades\DB;
 
 $url = 'https://mockhttp.org/headers';
 DB::connection('duckdb')->unprepared("CREATE SECRET http_auth (TYPE http, SCOPE '{$url}', BEARER_TOKEN 'some secret')");
+// DuckDB 2.x
+// DB::connection('duckdb')->unprepared("CREATE SECRET http_auth IN connection (TYPE http, SCOPE '{$url}', BEARER_TOKEN 'some secret')");
 DB::connection('duckdb')->unprepared('SET force_download=true');
 
 $result = DB::connection('duckdb')->query()
@@ -555,6 +557,10 @@ use Illuminate\Support\Facades\DB;
 DB::connection('duckdb')->unprepared("
     CREATE SECRET rustfs (TYPE s3, ENDPOINT '127.0.0.1:9000', USE_SSL false,
     URL_STYLE 'path', KEY_ID 'access-key', SECRET 'secret-key')");
+// DuckDB 2.x
+// DB::connection('duckdb')->unprepared("
+//     CREATE SECRET rustfs IN connection (TYPE s3, ENDPOINT '127.0.0.1:9000', USE_SSL false,
+//     URL_STYLE 'path', KEY_ID 'access-key', SECRET 'secret-key')");
 // write data to S3
 DB::connection('duckdb')->unprepared("
     COPY ( select 'bar' as foo ) TO 's3://my-bucket/numbers.parquet' (FORMAT parquet)");
@@ -880,13 +886,14 @@ DB::connection('duckdb')->transaction(function ($db) {
 
 ## Client-server mode (Quack Remote Protocol)
 
-Start the DuckDB server:
+Start the DuckDB server (HTTP):
 
 ```bash
+# localhost, port 9494, HTTP
 duckdb database.duckdb --cmd "CALL quack_serve('quack:127.0.0.1:9494', token='secret');"
 ```
 
-For the client(s), use DUCKDB_ATTR_INIT_COMMAND in `config/database.php` to open the quack connection automatically:
+Client connect (HTTP) using `DUCKDB_ATTR_INIT_COMMAND` in `config/database.php`:
 
 ```php
 'connections' => [
@@ -896,7 +903,9 @@ For the client(s), use DUCKDB_ATTR_INIT_COMMAND in `config/database.php` to open
         'options' => [
             PDO::ATTR_EMULATE_PREPARES => true, # quack does not support native prepares
             PDO::DUCKDB_ATTR_INIT_COMMAND => "ATTACH 'quack:127.0.0.1:9494' AS remote (TOKEN 'secret'); CONNECT remote;",
-        ]
+        ],
+    ],
+],
 ```
 
 ```php
@@ -914,6 +923,35 @@ dump($result);
 #     [0] => stdClass Object
 #         [v] => foo
 #         [v2] => bar
+```
+
+Start the DuckDB server (HTTPs):
+
+```bash
+# get secret
+cat /proc/sys/kernel/random/uuid
+
+# public server, port 9494, HTTPs, creates self-signed certificates
+duckdb database.duckdb --cmd "CALL quack_serve('quack:0.0.0.0:9494', token='<secret>', allow_other_hostname=true, disable_ssl=false);"
+
+# get ssl-fingerprint
+openssl x509 -in ~/.duckdb/extension_data/quack/server.pem -noout -fingerprint -sha256 | cut -d'=' -f2
+```
+
+Client connect (HTTPs) using `SSL_FINGERPRINT` in `config/database.php`:
+
+```php
+'connections' => [
+    'duckdb' => [
+        'driver' => 'duckdb',
+        'database' => ':memory:',
+        'options' => [
+            PDO::ATTR_EMULATE_PREPARES => true,
+            PDO::DUCKDB_ATTR_INIT_COMMAND => "ATTACH 'quack:127.0.0.1:9494' AS remote (TOKEN '<secret>',
+                SSL_FINGERPRINT '<ssl-fingerprint>'); CONNECT remote;",
+        ],
+    ],
+],
 ```
 
 For more information about the Quack Remote Protocol, see the [documentation](https://duckdb.org/docs/current/quack/overview).
