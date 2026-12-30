@@ -1034,6 +1034,7 @@ Use SQL `SET variable = value;` or put the settings inside the PDO::DUCKDB_ATTR_
 SET autoload_known_extensions = false;
 SET autoinstall_known_extensions = false;
 SET allow_community_extensions = false;
+SET allow_persistent_secrets = false;
 
 # Disable external file access, directory white listing
 SET allowed_directories = ['/tmp'];
@@ -1043,21 +1044,98 @@ SET enable_external_access = false;
 SET threads = 4;
 SET memory_limit = '4GB';
 SET max_temp_directory_size = '4GB';
+SET allowed_configs = ['memory_limit', 'threads'];
+SET temp_directory = '/mnt/storage';
 
 # Lock configuration
 SET lock_configuration = true;
 
-# Query timeout (DuckDB v2, e.g. 30s)
-SET max_execution_time = 30000;
-
 # Disable compression
 SET force_compression='uncompressed';
 
-# Disable fsync (DuckDB v2)
+# external file cache on disk instead of in-memory (DuckDB 2.x)
+SET external_file_cache_spill = true;
+
+# Query timeout (DuckDB 2.x, e.g. 30s)
+SET max_execution_time = 30000;
+
+# Request a checkpoint on database detach (DuckDB 2.x)
+SET checkpoint_on_detach = 'ENABLED';
+
+# Async IO resource limits (DuckDB 2.x)
+SET async_threads = 4;
+SET read_ahead_depth = 4;
+SET http_client_pool_capacity = 4;
+
+# Disable fsync (DuckDB 2.x)
 SET fsync_mode = 'none';
+
+# Faster imports
+SET preserve_insertion_order = false;
+SET checkpoint_threshold = '128MB';
 ```
 
-A complete list is available in the DuckDB documentation: [Securing DuckDB](https://duckdb.org/docs/current/operations_manual/securing_duckdb/overview).
+A complete list is available in the DuckDB documentation: [Securing DuckDB](https://duckdb.org/docs/current/operations_manual/securing_duckdb/overview).\
+Asynchronous I/O is described [here](https://duckdb.org/docs/current/data/io).
+
+You can also run SQL statements when the connection is established using PDO::DUCKDB_ATTR_INIT_COMMAND:
+
+```php
+'connections' => [
+    'duckdb' => [
+        'driver' => 'duckdb',
+        'database' => ':memory:',
+        'options' => [
+            PDO::DUCKDB_ATTR_INIT_COMMAND =>
+                "SET threads = 2; SET async_threads = 4; SET memory_limit = '4GB';",
+...
+```
+
+or use the PDO::DUCKDB_ATTR_CONFIG connection options array:
+
+```php
+'connections' => [
+    'duckdb' => [
+        'driver' => 'duckdb',
+        'database' => ':memory:',
+        'options' => [
+            PDO::DUCKDB_ATTR_CONFIG => [
+                'threads' => 2, 'async_threads' => 4, 'memory_limit' => '4GB'],
+...
+```
+
+Data-at-Rest Encryption (AES-GCM-256):
+
+```php
+'connections' => [
+    'duckdb' => [
+        'driver' => 'duckdb',
+        'database' => ':memory:',
+        'options' => [
+            PDO::DUCKDB_ATTR_INIT_COMMAND =>
+                "ATTACH '/tmp/encrypted.db' AS encrypted (ENCRYPTION_KEY 'secret'); USE encrypted;",
+...
+```
+
+Parquet Encryption (AES-GCM-256):
+
+```php
+use Illuminate\Support\Facades\DB;
+
+$key = '01234567890123456789012345678912'; // 32 bytes = AES-256
+DB::connection('duckdb')->unprepared(
+    "COPY (SELECT 42 as n) TO '/tmp/encrypted.parquet' (encryption_config {footer_key_value: '{$key}'})");
+$result = DB::connection('duckdb')->query()
+    ->fromRaw("read_parquet('/tmp/encrypted.parquet', encryption_config = {footer_key_value: '{$key}'})")
+    ->get();
+dump($result->toArray());
+
+# Array
+#     [0] => stdClass Object
+#         [n] => 42
+```
+
+The DuckDB security model is described [here](https://duckdb.org/security).
 
 ## Concurrent/Parallel Queries with Fibers (nts & zts)
 
