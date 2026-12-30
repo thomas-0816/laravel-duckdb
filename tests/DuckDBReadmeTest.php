@@ -1,9 +1,6 @@
 <?php
 
 use DuckDb\DuckDBConnection;
-use DuckDb\DuckDBServiceProvider;
-use Illuminate\Container\Container;
-use Illuminate\Database\Connectors\ConnectionFactory;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
