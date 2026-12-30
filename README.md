@@ -1186,6 +1186,7 @@ for ($i = 0; $i < 8; $i++) {
         $db = (new ConnectionFactory(app()))->make( // DuckDB: 1 connection per query
             ['driver' => 'duckdb', 'database' => ':memory:'], 'duckdb');
         $db->select('select sleep_ms(1000)'); // executed in worker thread
+        $db->disconnect();
         return $i;
     });
     $fiber->start();

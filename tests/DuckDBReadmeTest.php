@@ -465,6 +465,7 @@ it('verifies concurrent queries with fibers from readme', function () {
         $fiber = new Fiber(function () use ($i): int {
             $connection = new DuckDBConnection(static fn() => new PDO('duckdb::memory:conn1'));
             $connection->select('select sleep_ms(600)');
+            $connection->disconnect();
             return $i;
         });
         $fiber->start();
