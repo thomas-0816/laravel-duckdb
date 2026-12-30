@@ -945,6 +945,38 @@ The package supports `schema:dump` Artisan command using DuckDB's `EXPORT DATABA
 php artisan schema:dump --database=duckdb # creates ./database/schema/duckdb-schema.sql
 ```
 
+## Backup and Restore
+
+Backup as .duckdb file:
+
+```php
+use Illuminate\Database\Connectors\ConnectionFactory;
+
+$db = (new ConnectionFactory(app()))
+    ->make(['driver' => 'duckdb', 'database' => '/tmp/db.duckdb'], 'duckdb');
+$db->unprepared("ATTACH '/tmp/backup.duckdb' AS backup");
+$db->unprepared('COPY FROM DATABASE my_database TO backup');
+$db->unprepared('DETACH backup');
+```
+
+Backup and restore as SQL + Parquet:
+
+```php
+use Illuminate\Database\Connectors\ConnectionFactory;
+
+$db = (new ConnectionFactory(app()))
+    ->make(['driver' => 'duckdb', 'database' => '/tmp/db.duckdb'], 'duckdb');
+$db->unprepared('CREATE TABLE t1 AS FROM generate_series(1000)');
+$db->unprepared("EXPORT DATABASE '/tmp/backup/' (FORMAT parquet, COMPRESSION zstd)");
+
+$restore = (new ConnectionFactory(app()))
+    ->make(['driver' => 'duckdb', 'database' => '/tmp/restore.duckdb'], 'duckdb');
+$restore->unprepared("IMPORT DATABASE '/tmp/backup/'");
+var_dump($restore->scalar('SELECT count(*) from t1')); # int(1001)
+```
+
+Learn more about [export and import statements](https://duckdb.org/docs/current/sql/statements/export).
+
 ## Query Debugging
 
 You can add this line at the beginning of your script for local query debugging:

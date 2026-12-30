@@ -419,6 +419,22 @@ it('verifies bulk data insertion', function () {
     expect($result->count)->toBe(100);
 })->skip(! method_exists(Builder::class, 'selectExpression'));
 
+it('verifies backup and restore from readme', function () {
+    $dir = sys_get_temp_dir() . '/duckdb_readme_' . uniqid();
+    mkdir($dir);
+    $db = new DuckDBConnection(static fn() => new PDO("duckdb:{$dir}/my_database.duckdb"));
+    $db->unprepared('CREATE TABLE t1 AS FROM generate_series(1000)');
+    $db->unprepared("ATTACH '{$dir}/backup.duckdb' AS backup");
+    $db->unprepared('COPY FROM DATABASE my_database TO backup');
+    $db->unprepared('DETACH backup');
+    $backup = new DuckDBConnection(static fn() => new PDO("duckdb:{$dir}/backup.duckdb"));
+    expect($backup->scalar('SELECT count(*) from t1'))->toBe(1001);
+    $db->unprepared("EXPORT DATABASE '{$dir}/backup/' (FORMAT parquet, COMPRESSION zstd)");
+    $restore = new DuckDBConnection(static fn() => new PDO("duckdb:{$dir}/my_database_restore.duckdb"));
+    $restore->unprepared("IMPORT DATABASE '{$dir}/backup/'");
+    expect($restore->scalar('SELECT count(*) from t1'))->toBe(1001);
+});
+
 it('verifies concurrent queries with fibers from readme', function () {
     $start = microtime(true);
     $fibers = [];
