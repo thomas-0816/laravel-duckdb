@@ -815,6 +815,8 @@ DB::connection('duckdb')->table('events')->insert([
     ['id' => 2, 'embeddings' => [4, 5, 6]],
 ]);
 
+DB::connection('duckdb')->unprepared("PRAGMA hnsw_compact_index('events_embeddings_vectorindex')"); // after delete
+
 $results = DB::connection('duckdb')->table('events')
     ->select('id')
     ->selectVectorDistance('embeddings', [1.1, 2.1, 3.1], 'distance')

@@ -323,6 +323,8 @@ it('verifies vector similarity search', function () {
         ['id' => 1, 'embeddings' => [1, 2, 3]],
         ['id' => 2, 'embeddings' => [4, 5, 6]],
     ]);
+    $connection->table('events')->where('id', 2)->delete();
+    $connection->unprepared("PRAGMA hnsw_compact_index('events_embeddings_vectorindex')"); // after delete
     $results = $connection->table('events')
         ->select('id')
         ->selectVectorDistance('embeddings', [1.1, 2.1, 3.1], 'distance')
