@@ -435,6 +435,29 @@ it('verifies backup and restore from readme', function () {
     expect($restore->scalar('SELECT count(*) from t1'))->toBe(1001);
 });
 
+it('verifies data-at-rest encryption from readme', function () {
+    $tmpFile = tempnam(sys_get_temp_dir(), 'encrypted') . '.db';
+    $db = new DuckDBConnection(static fn() => new PDO('duckdb::memory:', null, null, [
+        PDO::DUCKDB_ATTR_INIT_COMMAND => "ATTACH '{$tmpFile}' AS encrypted (ENCRYPTION_KEY 'secret'); USE encrypted;",
+    ]));
+    $db->unprepared('create table t1 (i1 integer)');
+    $result = $db->select("select database_name from duckdb_databases() where database_name = 'encrypted'");
+    expect($result[0]->database_name)->toBe('encrypted');
+    unlink($tmpFile);
+});
+
+it('verifies parquet encryption from readme', function () {
+    $parquetFile = sys_get_temp_dir() . '/encrypted.parquet';
+    $key = '01234567890123456789012345678912'; // 32 bytes = AES-256
+    $db = new DuckDBConnection(static fn() => new PDO('duckdb::memory:'));
+    $db->unprepared("COPY (SELECT 42 as n) TO '{$parquetFile}' (encryption_config {footer_key_value: '{$key}'})");
+    $result = $db->query()
+        ->fromRaw("read_parquet('{$parquetFile}', encryption_config = {footer_key_value: '{$key}'})")
+        ->get();
+    expect((array) $result[0])->toBe(['n' => 42]);
+    unlink($parquetFile);
+});
+
 it('verifies concurrent queries with fibers from readme', function () {
     $start = microtime(true);
     $fibers = [];
