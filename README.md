@@ -8,7 +8,7 @@ Integrates DuckDB's analytical database engine into Laravel's Eloquent ORM and S
 
 ## Requirements
 
-- PHP 8.2+
+- PHP 8.2+ (NTS & ZTS)
 - Laravel 12+
 - pdo_duckdb PHP extension
 
@@ -67,6 +67,7 @@ For testing or reading external files, use the special in-memory database in `co
     'duckdb' => [
         'driver'   => 'duckdb',
         'database' => ':memory:',
+        // 'database' => ':memory:label', # named in-memory database other connections can share
         'options' => [
             PDO::DUCKDB_ATTR_CONFIG => [
                 'TimeZone' => 'Europe/Berlin',
